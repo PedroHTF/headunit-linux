@@ -86,7 +86,7 @@ cuidado e documente em `docs/dongle.md`.
 
 ## Pendências conhecidas
 
-- Microfone (Siri/Assistente e ligações pelo dongle) e multitoque na projeção.
+- Dongle: microfone e multitoque implementados (`docs/dongle.md`), falta testar com hardware.
 - Telefone real: implementado (oFono/obexd + pareamento BlueZ, `docs/telefone.md`), falta
   testar com celular.
 - Equalizador: real pelo PipeWire (`docs/equalizador.md`); fader e Windows ainda não.

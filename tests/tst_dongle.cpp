@@ -129,6 +129,88 @@ private slots:
         QCOMPARE(proj.phoneType(), QStringLiteral("Android Auto"));
     }
 
+    void multiTouchAndMicLayout()
+    {
+        const QByteArray m = multiTouch({{0.25, 0.5, MultiTouchAction::Down, 0}, {0.75, 0.5, MultiTouchAction::Move, 1}});
+        QCOMPARE(parseHeader(m)->type, Type::MultiTouch);
+        QCOMPARE(int(parseHeader(m)->length), 32); // 16 bytes por dedo
+        const auto pts = parseMultiTouch(m.mid(HeaderSize));
+        QCOMPARE(pts.size(), 2);
+        QCOMPARE(pts[1].x, 0.75);
+        QCOMPARE(pts[1].id, 1u);
+        QCOMPARE(pts[0].action, MultiTouchAction::Down);
+        QCOMPARE(qFromLittleEndian<uint32_t>(m.constData() + HeaderSize + 8), 1u); // Down = 1 no MultiTouch
+
+        const QByteArray mic = micAudio(QByteArray(640, '\x01'));
+        QCOMPARE(parseHeader(mic)->type, Type::AudioData);
+        const auto a = parseAudio(mic.mid(HeaderSize));
+        QCOMPARE(a->decodeType, 5u); // 16 kHz mono
+        QCOMPARE(a->audioType, 3u);  // microfone
+        QCOMPARE(a->pcm.size(), 640);
+    }
+
+    void androidAutoGetsAllFingersCarPlayOnlyOne()
+    {
+        ProjectionController proj(true);
+        proj.start();
+        QTRY_COMPARE(proj.state(), QStringLiteral("ready"));
+        auto *sim = qobject_cast<SimulatedDongleTransport *>(proj.transport());
+        auto pt = [](int id, const char *st, double x) { return QVariantMap{{"id", id}, {"state", st}, {"x", x}, {"y", 0.5}}; };
+
+        proj.simulatePhone("androidauto");
+        proj.touchPoints({pt(0, "down", 0.4)});
+        proj.touchPoints({pt(1, "down", 0.6)});
+        QCOMPARE(sim->fingers(), 2); // pinça: dois dedos no celular
+        QCOMPARE(parseHeader(sim->written().last())->type, Type::MultiTouch);
+        // A mensagem do 2º dedo leva os dois (o 1º como "Move"), ids 0 e 1.
+        const auto both = parseMultiTouch(sim->written().last().mid(HeaderSize));
+        QCOMPARE(both.size(), 2);
+        QCOMPARE(both[0].action, MultiTouchAction::Move);
+        QCOMPARE(both[1].action, MultiTouchAction::Down);
+        QCOMPARE(both[1].id, 1u);
+        proj.touchPoints({pt(0, "up", 0.4), pt(1, "up", 0.6)});
+        QCOMPARE(sim->fingers(), 0);
+
+        proj.simulatePhone("carplay");
+        const int before = sim->written().size();
+        proj.touchPoints({pt(3, "down", 0.2)});
+        proj.touchPoints({pt(4, "down", 0.8)}); // segundo dedo: ignorado no CarPlay
+        proj.touchPoints({pt(3, "move", 0.3)});
+        proj.touchPoints({pt(3, "up", 0.3)});
+        const auto sent = sim->written().mid(before);
+        QCOMPARE(sent.size(), 3);
+        for (const QByteArray &msg : sent) QCOMPARE(parseHeader(msg)->type, Type::Touch);
+    }
+
+    void micFollowsSiriAndCalls()
+    {
+        ProjectionController proj(true);
+        proj.setMicCaptureEnabled(false); // sem placa de som no teste
+        proj.start();
+        QTRY_COMPARE(proj.state(), QStringLiteral("ready"));
+        proj.simulatePhone("carplay");
+        auto *sim = qobject_cast<SimulatedDongleTransport *>(proj.transport());
+        QSignalSpy mic(&proj, &ProjectionController::micChanged);
+
+        proj.feedMic(QByteArray(640, 0));
+        QCOMPARE(sim->micBytes(), 0); // ninguém ouvindo: não manda
+
+        proj.key("siri"); // o celular responde "SiriStart"
+        QVERIFY(proj.micActive());
+        proj.feedMic(QByteArray(1600, 0)); // 50 ms
+        QCOMPARE(sim->micBytes(), 1600);
+        QCOMPARE(parseHeader(sim->written().last())->length, 12u + 1600 - 2 * 640); // em pedaços de 20 ms
+
+        // Ligação pelo celular: PhonecallStart/Stop também abrem e fecham o microfone.
+        emit sim->message(Type::AudioData, audioCommandPayload(AudioCommand::SiriStop));
+        QVERIFY(!proj.micActive());
+        emit sim->message(Type::AudioData, audioCommandPayload(AudioCommand::PhonecallStart));
+        QVERIFY(proj.micActive());
+        proj.simulatePhone(""); // celular saiu: fecha o microfone
+        QVERIFY(!proj.micActive());
+        QCOMPARE(mic.count(), 4);
+    }
+
     void steeringKeysGoToPhoneWhenItPlays()
     {
         SimulatedVehicleHal vehicle;

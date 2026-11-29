@@ -83,6 +83,7 @@ void ProjectionController::start()
 
 void ProjectionController::stop()
 {
+    stopMic();
     m_started = false;
     m_heartbeat.stop();
     if (m_transport) m_transport->stop();
@@ -121,6 +122,8 @@ void ProjectionController::onMessage(Type type, const QByteArray &payload)
         setState(QStringLiteral("connected"));
         break;
     case Type::Unplugged:
+        stopMic();
+        m_fingers.clear();
         setState(QStringLiteral("ready"));
         break;
     case Type::VideoData:
@@ -133,6 +136,9 @@ void ProjectionController::onMessage(Type type, const QByteArray &payload)
         if (auto a = parseAudio(payload)) {
             if (a->command == AudioCommand::MediaStart || a->command == AudioCommand::OutputStart)
                 emit mediaAudioStarted();
+            // O celular pede o microfone para a Siri/Assistente e para ligações.
+            if (a->command == AudioCommand::SiriStart || a->command == AudioCommand::PhonecallStart) startMic();
+            if (a->command == AudioCommand::SiriStop || a->command == AudioCommand::PhonecallStop) stopMic();
             if (!a->pcm.isEmpty()) playAudio(*a);
         }
         break;
@@ -178,6 +184,88 @@ void ProjectionController::touch(const QString &action, double x, double y)
     if (!isConnected()) return;
     const TouchAction t = action == u"down" ? TouchAction::Down : action == u"up" ? TouchAction::Up : TouchAction::Move;
     m_transport->write(dongle::touch(t, x, y));
+}
+
+void ProjectionController::touchPoints(const QVariantList &points)
+{
+    if (!isConnected() || points.isEmpty()) return;
+    auto actionOf = [](const QString &s) {
+        return s == u"down" ? MultiTouchAction::Down : s == u"up" ? MultiTouchAction::Up : MultiTouchAction::Move;
+    };
+    if (m_phoneType == u"Android Auto") {
+        // Como o node-CarPlay: cada mensagem leva TODOS os dedos na tela (id = posição na
+        // lista); os que acabaram de sair vão uma última vez com "Up".
+        QList<int> lifted;
+        for (const QVariant &v : points) {
+            const QVariantMap m = v.toMap();
+            const int id = m.value("id").toInt();
+            m_fingers[id] = QPointF(m.value("x").toDouble(), m.value("y").toDouble());
+            if (m.value("state").toString() == u"up") lifted << id;
+        }
+        QList<TouchPoint> list;
+        QList<int> ids = m_fingers.keys();
+        std::sort(ids.begin(), ids.end());
+        for (int i = 0; i < ids.size(); ++i) {
+            const QPointF p = m_fingers.value(ids[i]);
+            MultiTouchAction a = MultiTouchAction::Move;
+            for (const QVariant &v : points)
+                if (v.toMap().value("id").toInt() == ids[i]) a = actionOf(v.toMap().value("state").toString());
+            list << TouchPoint{p.x(), p.y(), a, uint32_t(i)};
+        }
+        for (int id : lifted) m_fingers.remove(id);
+        m_transport->write(multiTouch(list));
+        return;
+    }
+    // CarPlay (e espelhamento): o toque simples, seguindo só o primeiro dedo.
+    for (const QVariant &v : points) {
+        const QVariantMap m = v.toMap();
+        const int id = m.value("id").toInt();
+        const QString st = m.value("state").toString();
+        if (st == u"down" && m_primaryTouch < 0) m_primaryTouch = id;
+        if (id != m_primaryTouch) continue;
+        touch(st, m.value("x").toDouble(), m.value("y").toDouble());
+        if (st == u"up") m_primaryTouch = -1;
+    }
+}
+
+void ProjectionController::startMic()
+{
+    if (m_micActive) return;
+    m_micActive = true;
+    if (m_micCapture) {
+        QAudioFormat f;
+        f.setSampleRate(MicSampleRate);
+        f.setChannelCount(1);
+        f.setSampleFormat(QAudioFormat::Int16);
+        const QAudioDevice dev = QMediaDevices::defaultAudioInput();
+        if (dev.isNull()) {
+            qWarning("Projeção: sem microfone; o celular não vai ouvir a central.");
+        } else {
+            m_mic = std::make_unique<QAudioSource>(dev, f);
+            m_mic->setBufferSize(MicSampleRate * 2 / 10); // ~100 ms
+            m_micIo = m_mic->start();
+            if (m_micIo) connect(m_micIo, &QIODevice::readyRead, this, [this] { if (m_micIo) feedMic(m_micIo->readAll()); });
+        }
+    }
+    emit micChanged();
+}
+
+void ProjectionController::stopMic()
+{
+    if (!m_micActive) return;
+    m_micActive = false;
+    if (m_mic) m_mic->stop();
+    m_micIo = nullptr;
+    m_mic.reset();
+    emit micChanged();
+}
+
+void ProjectionController::feedMic(const QByteArray &pcm)
+{
+    if (!m_micActive || pcm.isEmpty() || !m_transport) return;
+    // Pedaços de até 20 ms (640 bytes), como o node-CarPlay.
+    constexpr int chunk = MicSampleRate * 2 / 50;
+    for (int i = 0; i < pcm.size(); i += chunk) m_transport->write(micAudio(pcm.mid(i, chunk)));
 }
 
 void ProjectionController::key(const QString &name)

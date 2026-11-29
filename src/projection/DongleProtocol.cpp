@@ -68,6 +68,52 @@ QByteArray touch(TouchAction action, double x, double y)
     return encode(Type::Touch, p);
 }
 
+QByteArray multiTouch(const QList<TouchPoint> &points)
+{
+    QByteArray p;
+    for (const TouchPoint &t : points) {
+        putF32(p, float(std::clamp(t.x, 0.0, 1.0)));
+        putF32(p, float(std::clamp(t.y, 0.0, 1.0)));
+        putU32(p, uint32_t(t.action));
+        putU32(p, t.id);
+    }
+    return encode(Type::MultiTouch, p);
+}
+
+QByteArray micAudio(const QByteArray &pcm)
+{
+    QByteArray p;
+    putU32(p, 5);    // decodeType 5 = 16 kHz mono
+    putF32(p, 0.0f); // volume
+    putU32(p, 3);    // audioType 3 = microfone
+    p.append(pcm);
+    return encode(Type::AudioData, p);
+}
+
+QList<TouchPoint> parseMultiTouch(const QByteArray &p)
+{
+    QList<TouchPoint> out;
+    for (int i = 0; i + 16 <= p.size(); i += 16) {
+        TouchPoint t;
+        t.x = getF32(p, i);
+        t.y = getF32(p, i + 4);
+        t.action = MultiTouchAction(getU32(p, i + 8));
+        t.id = getU32(p, i + 12);
+        out << t;
+    }
+    return out;
+}
+
+QByteArray audioCommandPayload(AudioCommand c, uint32_t decodeType, uint32_t audioType)
+{
+    QByteArray p;
+    putU32(p, decodeType);
+    putF32(p, 0.0f);
+    putU32(p, audioType);
+    p.append(char(int8_t(c)));
+    return p;
+}
+
 QByteArray command(Command c)
 {
     QByteArray p;

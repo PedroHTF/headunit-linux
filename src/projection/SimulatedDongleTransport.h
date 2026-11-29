@@ -3,6 +3,7 @@
 #include "projection/DongleTransport.h"
 
 #include <QElapsedTimer>
+#include <QHash>
 #include <QPointF>
 #include <QTimer>
 
@@ -30,6 +31,8 @@ public:
 
     /** Mensagens recebidas da central (para testes). */
     QList<QByteArray> written() const { return m_written; }
+    qint64 micBytes() const { return m_micBytes; }
+    int fingers() const { return int(m_touches.size()); }
     QImage render() const;
 
 private:
@@ -44,6 +47,10 @@ private:
     dongle::PhoneType m_phone = dongle::PhoneType::CarPlay;
     int m_width = 800, m_height = 480;
     QPointF m_touch{-1, -1};
+    QHash<uint32_t, QPointF> m_touches; // MultiTouch: dedos na tela
+    bool m_listening = false;           // "Siri/Assistente" ouvindo
+    qint64 m_micBytes = 0;              // áudio do microfone recebido
+    QTimer m_siriEnd;
     QString m_openApp;
     QElapsedTimer m_since;
 };

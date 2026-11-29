@@ -32,7 +32,7 @@ com o hardware do carro simulado.
 | Botões do volante (próxima, anterior, play, volume, mudo, fonte) | ✅ simulador e teclado |
 | Métricas: tempo até o 1º quadro, FPS, memória | ✅ |
 | **Tela**: resolução (1280×720 padrão, 1024×600, 1280×800, 1920×720, tela inteira), escala da interface, tamanho do texto, margens, menu à esquerda/direita | ✅ Configurações → Tela |
-| **CarPlay / Android Auto** pelo dongle USB (Carlinkit) | ✅ simulado · 🟡 dongle real implementado, ainda não testado ([detalhes](docs/dongle.md)) |
+| **CarPlay / Android Auto** pelo dongle USB (Carlinkit), com microfone (Siri/Assistente, ligações) e multitoque (Android Auto) | ✅ simulado · 🟡 dongle real implementado, ainda não testado ([detalhes](docs/dongle.md)) |
 | **Telefone** (agenda, recentes, teclado, chamada recebida/ativa/em espera, mudo, botão do volante) | ✅ simulado · 🟡 real no Linux via oFono/BlueZ (HFP) e obexd (PBAP), testado com serviços simulados, ainda não com celular ([detalhes](docs/telefone.md)) |
 | **Áudio da ligação** (voz do celular nos alto-falantes, microfone para o celular) | 🟡 ligado pelo app no PipeWire (`pw-loopback`), testado com PipeWire simulado |
 | **Bluetooth**: ligar, ficar visível, procurar, parear (código de confirmação/PIN), conectar, esquecer | ✅ simulado · 🟡 real via BlueZ (D-Bus, agente próprio), testado com BlueZ simulado ([detalhes](docs/telefone.md)) |

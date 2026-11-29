@@ -16,14 +16,24 @@ Item {
             id: view
             anchors { left: parent.left; top: parent.top; bottom: parent.bottom; right: strip.left }
             controller: projection
-            MouseArea {
+            // Vários dedos (pinça no mapa do Android Auto). No PC, o mouse vale como um dedo.
+            MultiPointTouchArea {
                 anchors.fill: parent
-                function send(action, mouse) {
-                    projection.touch(action, Math.max(0, Math.min(1, mouse.x / width)), Math.max(0, Math.min(1, mouse.y / height)))
+                mouseEnabled: true
+                maximumTouchPoints: 5
+                function send(points, state) {
+                    const list = []
+                    for (let i = 0; i < points.length; ++i) {
+                        const p = points[i]
+                        list.push({ id: p.pointId, state: state,
+                                    x: Math.max(0, Math.min(1, p.x / width)), y: Math.max(0, Math.min(1, p.y / height)) })
+                    }
+                    projection.touchPoints(list)
                 }
-                onPressed: mouse => send("down", mouse)
-                onPositionChanged: mouse => send("move", mouse)
-                onReleased: mouse => send("up", mouse)
+                onPressed: points => send(points, "down")
+                onUpdated: points => send(points, "move")
+                onReleased: points => send(points, "up")
+                onCanceled: points => send(points, "up")
             }
         }
 
@@ -38,7 +48,8 @@ Item {
                 spacing: 12
                 IconButton { size: 52; fontSize: 22; text: "⌂"; onClicked: projection.key("home") }
                 IconButton { size: 52; fontSize: 22; text: "‹"; visible: projection.phoneType === "Android Auto"; onClicked: projection.key("back") }
-                IconButton { size: 52; fontSize: 18; text: "🎙"; onClicked: projection.key("siri") }
+                // Aceso enquanto o celular ouve o microfone da central (Siri/Assistente ou ligação).
+                IconButton { size: 52; fontSize: 18; text: "🎙"; highlighted: projection.micActive; onClicked: projection.key("siri") }
             }
             Text {
                 anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter; bottomMargin: 8 }

@@ -51,9 +51,20 @@ Depois: `sudo udevadm control --reload-rules` e reconecte o dongle.
 - Para o dongle real será preciso compilar com libusb + FFmpeg (ex.: vcpkg) e instalar o
   driver **WinUSB** para o dongle com o [Zadig](https://zadig.akeo.ie/).
 
+## Microfone e multitoque
+
+- **Microfone:** quando o celular abre a Siri/Assistente ou uma ligação, o dongle manda um
+  comando de áudio (`SiriStart` / `PhonecallStart`). A central abre o microfone padrão
+  (16 kHz, mono, 16 bits) e envia o áudio em pedaços de 20 ms (`AudioData` com
+  decodeType 5 e audioType 3, como o node-CarPlay). Fecha no `SiriStop` / `PhonecallStop` ou
+  quando o celular sai. O botão 🎙 da tela Projeção fica aceso enquanto o celular escuta.
+  No dongle simulado, tocar em 🎙 abre uma "Siri" de 4 s que mostra quanto áudio chegou.
+- **Multitoque:** com Android Auto, cada toque vai na mensagem `MultiTouch` (0x17) com todos
+  os dedos na tela (x/y de 0 a 1, ação 1 = encostou, 2 = moveu, 0 = soltou): dá para fazer
+  pinça no mapa. No CarPlay continua o toque simples (`Touch`, um dedo), que é o que o
+  node-CarPlay usa para ele.
+
 ## O que ainda falta
 
-- Microfone para Siri / Assistente e para ligações pelo CarPlay (enviar o áudio do microfone
-  ao dongle).
-- Multitoque (pinça para zoom nos mapas).
-- Testar com dongle real e ajustar os tempos da inicialização.
+- Testar com dongle real e ajustar os tempos da inicialização (e conferir o microfone e o
+  multitoque no aparelho).

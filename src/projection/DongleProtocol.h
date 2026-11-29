@@ -43,6 +43,16 @@ enum class Command : uint32_t {
 };
 
 enum class TouchAction : uint32_t { Down = 14, Move = 15, Up = 16 };
+/** Ações do MultiTouch (0x17), diferentes das do Touch simples. */
+enum class MultiTouchAction : uint32_t { Up = 0, Down = 1, Move = 2 };
+
+/** Um dedo na tela, para o MultiTouch. [x], [y] de 0 a 1. */
+struct TouchPoint
+{
+    double x = 0, y = 0;
+    MultiTouchAction action = MultiTouchAction::Move;
+    uint32_t id = 0;
+};
 
 /** Tipo de celular informado na mensagem Plugged. */
 enum class PhoneType : uint32_t { AndroidMirror = 1, CarPlay = 3, IPhoneMirror = 4, AndroidAuto = 5, HiCar = 6 };
@@ -97,6 +107,11 @@ QByteArray open(const Config &c);
 /** [x], [y] normalizados de 0 a 1. */
 QByteArray touch(TouchAction action, double x, double y);
 QByteArray command(Command c);
+/** Vários dedos (Android Auto): por dedo, float x, float y, uint32 ação, uint32 id. */
+QByteArray multiTouch(const QList<TouchPoint> &points);
+/** Áudio do microfone para o celular (Siri/Assistente e ligações): PCM S16LE 16 kHz mono. */
+QByteArray micAudio(const QByteArray &pcm);
+constexpr int MicSampleRate = 16000;
 QByteArray heartbeat();
 QByteArray sendFile(const QByteArray &path, const QByteArray &content);
 QByteArray sendNumber(const QByteArray &path, uint32_t value);
@@ -112,6 +127,9 @@ std::optional<AudioPacket> parseAudio(const QByteArray &payload);
 std::optional<PhoneType> parsePlugged(const QByteArray &payload);
 std::optional<uint32_t> parseU32(const QByteArray &payload);
 std::optional<AudioFormat> audioFormat(uint32_t decodeType);
+QList<TouchPoint> parseMultiTouch(const QByteArray &payload);
+/** Monta o conteúdo de um AudioData com só um comando (o que o dongle manda). */
+QByteArray audioCommandPayload(AudioCommand c, uint32_t decodeType = 5, uint32_t audioType = 3);
 
 QString phoneTypeName(PhoneType t);
 
