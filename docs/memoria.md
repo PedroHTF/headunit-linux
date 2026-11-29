@@ -44,9 +44,11 @@ o `CLAUDE.md` de cada um. **Atualize ao fim de cada sessão** (seção "Históri
 | Mídia do pendrive (com pastas), logo de inicialização, temas claro/escuro/auto + alto contraste | ✅ | ✅ |
 | Rádio FM/AM | 🟡 simulado | 🟡 simulado |
 | Câmera de ré calibrável (fisheye, linhas em m e "carros", trajetória pelo volante) | ✅ (imagem simulada) | ✅ (imagem simulada) |
-| Equalizador 10 bandas | ✅ aplicado (AudioEffects) | 🟡 só salvo |
-| Telefone | 🟡 simulado (falta serviço BT do fabricante) | ✅ real via oFono/obexd, **não testado com celular** |
-| Android Auto / CarPlay | ✅ abre o Zlink (auto só na 1ª conexão BT da viagem) | ✅ dongle simulado · 🟡 dongle USB real nunca testado |
+| Equalizador 10 bandas | ✅ aplicado (AudioEffects) | ✅ PipeWire (filter-chain, validado num PipeWire real) · 🟡 Windows só salva |
+| Telefone | 🟡 simulado (falta serviço BT do fabricante) | ✅ real via oFono/obexd + áudio da ligação no PipeWire, **não testado com celular** |
+| Bluetooth (tela de aparelhos, pareamento) | ✅ simulado · 🟡 Bluetooth do Android | ✅ simulado · 🟡 BlueZ (agente próprio), testado com BlueZ falso |
+| Tela (1280×720, escala, texto, margens, menu à direita) | ✅ | ✅ (+ resolução da janela) |
+| Android Auto / CarPlay | ✅ abre o Zlink (auto só na 1ª conexão BT da viagem) | ✅ dongle simulado (com microfone e multitoque) · 🟡 dongle USB real nunca testado; pacote Windows já traz libusb + FFmpeg |
 
 ## Histórico de sessões
 
@@ -67,6 +69,29 @@ o `CLAUDE.md` de cada um. **Atualize ao fim de cada sessão** (seção "Históri
 - Dono informou o modelo da central: **H-Tech HT-9864CA**. Ficha técnica pesquisada e
   registrada em "Hardware da central" (nada de código mudou).
 
+### 2026-11-29
+- **Tela de referência agora é 1280×720** (central H-Tech HT-9864CA). Nova seção
+  **Configurações → Tela** nos dois apps: escala da interface, tamanho do texto, margens para a
+  moldura, menu à esquerda/direita (Linux também: resolução da janela 1024×600/1280×720/1280×800/
+  1920×720/tela inteira; `--resolution`, `--scale`). No Linux o `Main.qml` aplica com `scale`;
+  no Android, `LocalDensity` + padding (`ScreenConfig`). Vídeo do dongle segue a área da tela.
+- **Bluetooth (os dois):** `BluetoothHal` com simulado e real. Linux: `BluezBluetoothHal`
+  (D-Bus, agente `DisplayYesNo` como `QDBusVirtualObject`, confiável + conectar após parear,
+  PIN para aparelhos antigos), `tst_bluez` com BlueZ falso. Android: `AndroidBluetoothHal`
+  (createBond; o código é confirmado no diálogo do Android; removeBond por reflexão).
+  Telas: aparelhos (Telefone → Parear celular; Configurações → Bluetooth) e diálogo do código.
+- **Linux — áudio da ligação:** `CallAudioRouter` (pw-dump acha os nós bluez do viva-voz;
+  dois `pw-loopback` mono `-C`/`-P`), status na tela da ligação. `tst_call_audio`.
+- **Linux — equalizador real:** `PipeWireEqualizer` (filter-chain com loudness + 10 bq_peaking,
+  `pipewire -c`, `wpctl set-default`, `pw-cli set-param` ao vivo; balanço por channelVolumes).
+  Validado num PipeWire 1.0 real no contêiner. Fader fica para o DSP. `docs/equalizador.md`.
+- **Linux — dongle:** microfone (SiriStart/PhonecallStart → QAudioSource 16 kHz → AudioData
+  5/3 em pedaços de 20 ms) e multitoque (MultiTouch 0x17, todos os dedos, só Android Auto),
+  conferidos com o código do node-CarPlay.
+- **Linux — pacote Windows:** CI baixa libusb 1.0.27 + FFmpeg LGPL (BtbN "master-latest"),
+  CMake acha por `HEADUNIT_LIBUSB_ROOT`/`HEADUNIT_FFMPEG_ROOT`, empacota as DLLs e um
+  `LEIA-ME-windows.txt` (driver WinUSB pelo Zadig).
+
 ## Lições técnicas (não repetir o erro)
 
 - **QtDBus no Qt 6.4:** `QDBusConnection::connect` **recusa** slots com `QDBusObjectPath` ou
@@ -79,27 +104,35 @@ o `CLAUDE.md` de cada um. **Atualize ao fim de cada sessão** (seção "Históri
   HEADUNIT_FAKE_OFONO_SECONDS=10 build/tst_ofono serveFakesForScreenshots & sleep 1;
   QT_QPA_PLATFORM=offscreen build/headunit --no-simulator --phone ofono --page 3 --screenshot x.png'`
   (`HEADUNIT_FAKE_OFONO_CALL=1` faz chegar uma ligação).
+- Maven Central deu **429** em 2026-11: init script `~/.gradle/init.d/mirror.gradle` trocando
+  `repo.maven.apache.org` por `maven-central.storage-download.googleapis.com/maven2`; jars do
+  Robolectric baixados do mesmo espelho para `~/.m2` (detalhes no `CLAUDE.md` do Android).
+- Lint do Android pode reaproveitar análise velha do cache: `rm -rf app/build/intermediates/lint*`
+  e `--no-build-cache`.
+- Pré-requisito para testar o caminho Windows do CMake no Linux: `-DHEADUNIT_DEPS_PKGCONFIG=OFF`
+  (desligar o pkg-config inteiro quebra o Qt).
+- PipeWire de verdade no contêiner: `apt install pipewire wireplumber`, `XDG_RUNTIME_DIR=...` e
+  `pipewire &` (sem placa de som, mas os nós e o `set-param` funcionam).
 - Contêiner novo: Qt pelo apt (lista no `CLAUDE.md` do Linux); Android SDK em `/opt/android-sdk`
   (+ `local.properties`); se o Robolectric der 429, jars de repo1.maven.org em `~/.m2` + init
   script do Gradle com `mavenLocal()` primeiro.
 
 ## Branches
 
-- Sessão 2026-11-26 a 28: branch **`ccr-e1a6d4f2-sug3ud`**. Sessão seguinte: **`ccr-6d1ecc31-bf035c`**,
-  criado em cima dele. Nenhum dos dois foi para o `main`; nenhum pull request aberto.
+- Sessão 2026-11-26 a 28: branch **`ccr-e1a6d4f2-sug3ud`**. Sessões de 2026-11-28/29: **`ccr-6d1ecc31-bf035c`**,
+  criado em cima dele (contém tudo). Nenhum dos dois foi para o `main`; nenhum pull request aberto.
 
 ## Próximos passos (lista do dono; ordem a definir com ele)
 
-1. Microfone para Siri/Assistente e ligações pelo dongle + multitoque (Linux).
-2. Telefone: **testar com celular** num PC Linux; **tela de pareamento Bluetooth** no app
-   (agente BlueZ); **roteamento do áudio da chamada** no PipeWire; Android: serviço BT do fabricante.
-3. Equalizador real no Linux (filtro do PipeWire ou DSP da central).
-4. Pacote Windows com libusb + FFmpeg para testar o dongle real.
-5. Redesenho do layout com os desenhos do Figma do dono (tela a definir, ver item 7; claro, escuro, alto contraste) — **aguardando os desenhos**.
-6. Central = **H-Tech HT-9864CA** (ver "Hardware da central"). Falta confirmar no aparelho:
-   resolução, versão real do Android, MCU e `adb shell pm list packages`
-   → MCU (ACC, ré, volante, CAN), rádio real, câmera real, pacote do Zlink.
-7. Decidir com o dono se a tela de referência passa de 1024×600 para **1280×720/800**
-   (capturas, emulador e desenhos do Figma).
+1. **Testar no hardware** (PC Linux com Bluetooth e/ou a central): pareamento + telefone +
+   áudio da ligação com um celular; equalizador ouvindo; dongle Carlinkit real (no Windows, pacote
+   do CI + driver WinUSB) incluindo microfone e multitoque.
+2. Dados da central H-Tech HT-9864CA pelo `adb` (versão real do Android, `wm size`/`wm density`,
+   `pm list packages`, foto de Configurações → Sobre com a versão do MCU) → MCU (ACC, ré, volante,
+   CAN), rádio real, câmera real, pacote do Zlink, serviço Bluetooth/telefone do fabricante (Android).
+3. Redesenho do layout com os desenhos do Figma do dono (1280×720; claro, escuro, alto contraste)
+   — **aguardando os desenhos**.
+4. Ideias menores: fader no PipeWire (precisa de 4 canais), cancelamento de eco na ligação,
+   equalizador no Windows.
 
-Última sugestão feita ao dono: seguir com a tela de pareamento Bluetooth (completa o telefone).
+Última sugestão feita ao dono: testar no hardware (item 1) e mandar os dados do `adb` (item 2).
