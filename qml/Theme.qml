@@ -46,8 +46,10 @@ QtObject {
     readonly property int borderWidth: highContrast ? 2 : 0
 
     readonly property int radius: 16
-    readonly property int fontSmall: 13
-    readonly property int fontNormal: 16
-    readonly property int fontLarge: 22
-    readonly property int fontTitle: 30
+    // Tamanhos de texto: multiplicados por Configurações > Tela > Tamanho do texto.
+    readonly property real textScale: settings.textScale
+    readonly property int fontSmall: Math.round(13 * textScale)
+    readonly property int fontNormal: Math.round(16 * textScale)
+    readonly property int fontLarge: Math.round(22 * textScale)
+    readonly property int fontTitle: Math.round(30 * textScale)
 }

@@ -25,6 +25,7 @@
 #include <QQmlContext>
 #include <QQuickStyle>
 #include <QQuickWindow>
+#include <QScreen>
 #include <QStandardPaths>
 #include <QTimer>
 
@@ -68,7 +69,11 @@ int main(int argc, char *argv[])
         QStringLiteral("Com --screenshot, salva também a janela do simulador em <arquivo>."), QStringLiteral("arquivo"));
     const QCommandLineOption phoneOpt(QStringLiteral("phone"),
         QStringLiteral("Telefone: auto (oFono se houver), ofono ou sim (simulado)."), QStringLiteral("modo"), QStringLiteral("auto"));
-    cli.addOptions({mediaOpt, noSimOpt, fullOpt, pageOpt, shotOpt, gearOpt, steerOpt, splashOpt, setupOpt,
+    const QCommandLineOption resOpt(QStringLiteral("resolution"),
+        QStringLiteral("Resolução da janela só nesta execução (ex.: 1280x720, 1024x600, fullscreen)."), QStringLiteral("LxA"));
+    const QCommandLineOption scaleOpt(QStringLiteral("scale"),
+        QStringLiteral("Escala da interface só nesta execução (ex.: 1.25)."), QStringLiteral("fator"));
+    cli.addOptions({resOpt, scaleOpt, mediaOpt, noSimOpt, fullOpt, pageOpt, shotOpt, gearOpt, steerOpt, splashOpt, setupOpt,
                     ignOpt, radioOpt, tabOpt, simShotOpt, themeOpt, hcOpt, eqOpt, callOpt,
                     dongleOpt, projOpt, phoneOpt});
     cli.process(app);
@@ -111,11 +116,24 @@ int main(int argc, char *argv[])
     AppSettings settings;
     if (cli.isSet(themeOpt) || cli.isSet(hcOpt))
         settings.overrideTheme(cli.isSet(themeOpt) ? cli.value(themeOpt) : settings.themeMode(), cli.isSet(hcOpt));
+    if (cli.isSet(resOpt) || cli.isSet(scaleOpt))
+        settings.overrideScreen(cli.value(resOpt), cli.value(scaleOpt).toDouble());
     CameraSettings cameraSettings;
     LogoManager logo(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation));
     AppController controller(&vehicle, &radio, &player, &settings, &phone);
+    const bool cli_fullscreen = cli.isSet(fullOpt);
     ProjectionController projection(cli.value(dongleOpt) != u"usb");
-    projection.setVideoSize(864, 560); // área da tela Projeção em 1024x600
+    // Vídeo pedido ao celular = área da tela Projeção (vale na próxima conexão do dongle).
+    auto updateVideoSize = [&settings, &projection, cli_fullscreen] {
+        int w = settings.screenWidth(), h = settings.screenHeight();
+        if (settings.fullscreen() || cli_fullscreen) {
+            if (QScreen *s = QGuiApplication::primaryScreen()) { w = s->size().width(); h = s->size().height(); }
+        }
+        const QSize v = AppSettings::projectionVideoSize(w, h, settings.uiScale(), settings.marginH(), settings.marginV());
+        projection.setVideoSize(v.width(), v.height());
+    };
+    updateVideoSize();
+    QObject::connect(&settings, &AppSettings::changed, &projection, updateVideoSize);
     controller.setProjection(&projection);
     projection.start();
     if (cli.isSet(projOpt))

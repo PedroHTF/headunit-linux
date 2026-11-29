@@ -16,7 +16,8 @@ pacote para Windows. Projeto irmão: `PedroHTF/headunit-android` (Kotlin/Compose
 - Precisa compilar com **Qt 6.4+** (Ubuntu 24.04 usa 6.4; CI do Windows usa 6.8). Evite APIs
   mais novas sem `#if QT_VERSION`.
 - **Toda mudança de interface é conferida com capturas de tela** (ver abaixo), nos temas
-  claro, escuro e alto contraste quando fizer sentido. Tela: 1024×600.
+  claro, escuro e alto contraste quando fizer sentido. Tela de referência: **1280×720**
+  (central H-Tech HT-9864CA); confira também 1024×600 e escala 130% quando mexer em layout.
 - Mantenha a paridade com o `headunit-android`: paletas (`qml/Theme.qml` ↔
   `ui/theme/Theme.kt`, mesmos valores) e geometria da câmera (`src/camera` ↔ `core/camera`).
 - Hardware novo entra **atrás de uma HAL/transporte**, com versão simulada. Dependências de
@@ -36,7 +37,7 @@ Páginas (`--page`): 0 Início, 1 Mídia, 2 Rádio, 3 Telefone, 4 Veículo, 5 Pr
 `--gear R`, `--steering <graus>`, `--call incoming|active`, `--equalizer`,
 `--projection carplay|androidauto`, `--camera-setup`, `--media-tab 0|1|2`,
 `--ignition OFF|ACC|ON`, `--radio-on`, `--splash`, `--screenshot-simulator`,
-`--media <pasta>`, `--dongle usb`, `--phone auto|ofono|sim`. Todas definidas em `src/main.cpp`.
+`--media <pasta>`, `--dongle usb`, `--phone auto|ofono|sim`, `--resolution LxA`, `--scale f`. Todas definidas em `src/main.cpp`.
 
 CI (`.github/workflows/build.yml`): Linux (build, testes, captura) e Windows (Qt 6.8.3
 MSVC, `windeployqt`, artefato `headunit-windows` — ainda sem libusb/FFmpeg).
@@ -56,7 +57,8 @@ módulos `qml6-module-qtquick*`, `qml6-module-qtqml-workerscript`, `qml6-module-
 
 ```
 src/main.cpp          Monta tudo e trata a linha de comando (troque Simulated* pelos reais aqui)
-src/app/              AppController (controlador central) e AppSettings
+src/app/              AppController (controlador central) e AppSettings (inclui Tela: resolução,
+                      escala, texto, margens, lado do menu; Main.qml aplica com `scale`)
 src/hal/              VehicleHal, RadioHal, PhoneHal (+ Simulated*), DrivingRules,
                       OfonoPhoneHal + PbapClient + VCard (telefone real, Qt DBus, só Linux)
 src/media/            MediaLibrary (pasta = "pendrive"), FolderTree, MediaPlayerController

@@ -136,7 +136,7 @@ target_link_libraries(headunit PRIVATE headunit_core Qt6::Quick Qt6::QuickContro
 # ---- Testes ---------------------------------------------------------------------
 if(TARGET Qt6::Test)
     enable_testing()
-    foreach(t tst_radio tst_driving_rules tst_media_library tst_camera tst_logo_folders tst_phone_eq tst_dongle tst_vcard)
+    foreach(t tst_radio tst_driving_rules tst_media_library tst_camera tst_logo_folders tst_phone_eq tst_dongle tst_vcard tst_screen)
         qt_add_executable(${t} tests/${t}.cpp)
         target_link_libraries(${t} PRIVATE headunit_core Qt6::Test)
         add_test(NAME ${t} COMMAND ${t})

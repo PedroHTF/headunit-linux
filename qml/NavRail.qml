@@ -19,6 +19,8 @@ Rectangle {
         anchors.top: parent.top
         anchors.topMargin: 12
         spacing: 8
+        // Botões encolhem quando a tela é baixa (escala grande ou tela 1024×600).
+        readonly property real itemHeight: Math.max(52, Math.min(72, (root.height - 24 - spacing * (root.pages.length - 1)) / root.pages.length))
 
         Repeater {
             model: root.pages
@@ -26,7 +28,7 @@ Rectangle {
                 required property var modelData
                 required property int index
                 width: 80
-                height: 72
+                height: parent.itemHeight
                 radius: 14
                 color: root.currentIndex === index ? Theme.surfaceHigh : "transparent"
 
@@ -36,7 +38,7 @@ Rectangle {
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: modelData.glyph
-                        font.pixelSize: 28
+                        font.pixelSize: parent.parent.height < 64 ? 22 : 28
                         color: root.currentIndex === index ? Theme.primary : Theme.textDim
                     }
                     Text {

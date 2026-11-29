@@ -4,10 +4,11 @@ import QtQuick.Layouts
 
 Window {
     id: root
-    width: 1024
-    height: 600
+    // Tamanho e escala em Configurações > Tela (padrão: 1280×720, a tela da central).
+    width: settings.screenWidth
+    height: settings.screenHeight
     visible: true
-    visibility: startFullscreen ? Window.FullScreen : Window.Windowed
+    visibility: (startFullscreen || settings.fullscreen) ? Window.FullScreen : Window.Windowed
     title: "HeadUnit — " + width + "×" + height
     color: Theme.background
 
@@ -37,80 +38,101 @@ Window {
         }
     }
 
-    RowLayout {
+    // Margens (moldura da tela) e escala da interface: tudo é desenhado em "pixels de projeto"
+    // dentro de `ui` e ampliado/reduzido por settings.uiScale.
+    Item {
+        id: frame
         anchors.fill: parent
-        spacing: 0
+        anchors.leftMargin: settings.marginH
+        anchors.rightMargin: settings.marginH
+        anchors.topMargin: settings.marginV
+        anchors.bottomMargin: settings.marginV
+        clip: settings.marginH > 0 || settings.marginV > 0
 
-        NavRail {
-            id: nav
-            Layout.fillHeight: true
-            Layout.preferredWidth: 96
-        }
+        Item {
+            id: ui
+            width: frame.width / settings.uiScale
+            height: frame.height / settings.uiScale
+            scale: settings.uiScale
+            transformOrigin: Item.TopLeft
 
-        ColumnLayout {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            spacing: 0
+            RowLayout {
+                anchors.fill: parent
+                spacing: 0
+                layoutDirection: settings.navOnRight ? Qt.RightToLeft : Qt.LeftToRight
 
-            StatusBar {
-                Layout.fillWidth: true
-                Layout.preferredHeight: 40
-            }
+                NavRail {
+                    id: nav
+                    Layout.fillHeight: true
+                    Layout.preferredWidth: 96
+                }
 
-            StackLayout {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                currentIndex: nav.currentIndex
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    spacing: 0
 
-                HomePage { onNavigate: index => nav.currentIndex = index }
-                MediaPage {}
-                RadioPage {}
-                PhonePage {}
-                VehiclePage {}
-                ProjectionPage {}
-                SettingsPage {
-                    onOpenCameraSetup: root.cameraSetupOpen = true
-                    onOpenEqualizer: root.equalizerOpen = true
-                    onPreviewLogo: root.splash = true
+                    StatusBar {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 40
+                    }
+
+                    StackLayout {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        currentIndex: nav.currentIndex
+
+                        HomePage { onNavigate: index => nav.currentIndex = index }
+                        MediaPage {}
+                        RadioPage {}
+                        PhonePage {}
+                        VehiclePage {}
+                        ProjectionPage {}
+                        SettingsPage {
+                            onOpenCameraSetup: root.cameraSetupOpen = true
+                            onOpenEqualizer: root.equalizerOpen = true
+                            onPreviewLogo: root.splash = true
+                        }
+                    }
                 }
             }
+
+            Loader {
+                anchors.fill: parent
+                active: app.showReverseCamera && !root.cameraSetupOpen
+                sourceComponent: ReverseCameraOverlay {}
+            }
+
+            Loader {
+                anchors.fill: parent
+                active: root.equalizerOpen
+                sourceComponent: EqualizerPage { onClosed: root.equalizerOpen = false }
+            }
+
+            // Ligação: por cima das telas, abaixo da câmera de ré.
+            Loader {
+                anchors.fill: parent
+                active: phone.callState !== "idle" && !app.showReverseCamera
+                sourceComponent: CallOverlay {}
+            }
+
+            Loader {
+                anchors.fill: parent
+                active: root.cameraSetupOpen
+                sourceComponent: CameraSetupPage { onClosed: root.cameraSetupOpen = false }
+            }
+
+            Loader {
+                anchors.fill: parent
+                active: root.splash && vehicle.powered && !app.showReverseCamera
+                sourceComponent: BootSplash { onFinished: root.splash = false }
+            }
+
+            PowerOffOverlay {
+                anchors.fill: parent
+                visible: !vehicle.powered
+            }
         }
-    }
-
-    Loader {
-        anchors.fill: parent
-        active: app.showReverseCamera && !root.cameraSetupOpen
-        sourceComponent: ReverseCameraOverlay {}
-    }
-
-    Loader {
-        anchors.fill: parent
-        active: root.equalizerOpen
-        sourceComponent: EqualizerPage { onClosed: root.equalizerOpen = false }
-    }
-
-    // Ligação: por cima das telas, abaixo da câmera de ré.
-    Loader {
-        anchors.fill: parent
-        active: phone.callState !== "idle" && !app.showReverseCamera
-        sourceComponent: CallOverlay {}
-    }
-
-    Loader {
-        anchors.fill: parent
-        active: root.cameraSetupOpen
-        sourceComponent: CameraSetupPage { onClosed: root.cameraSetupOpen = false }
-    }
-
-    Loader {
-        anchors.fill: parent
-        active: root.splash && vehicle.powered && !app.showReverseCamera
-        sourceComponent: BootSplash { onFinished: root.splash = false }
-    }
-
-    PowerOffOverlay {
-        anchors.fill: parent
-        visible: !vehicle.powered
     }
 
     SimulatorWindow {

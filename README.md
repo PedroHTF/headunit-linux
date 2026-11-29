@@ -31,6 +31,7 @@ com o hardware do carro simulado.
 | Tela apagada e áudio parado com ACC desligado | ✅ |
 | Botões do volante (próxima, anterior, play, volume, mudo, fonte) | ✅ simulador e teclado |
 | Métricas: tempo até o 1º quadro, FPS, memória | ✅ |
+| **Tela**: resolução (1280×720 padrão, 1024×600, 1280×800, 1920×720, tela inteira), escala da interface, tamanho do texto, margens, menu à esquerda/direita | ✅ Configurações → Tela |
 | **CarPlay / Android Auto** pelo dongle USB (Carlinkit) | ✅ simulado · 🟡 dongle real implementado, ainda não testado ([detalhes](docs/dongle.md)) |
 | **Telefone** (agenda, recentes, teclado, chamada recebida/ativa/em espera, mudo, botão do volante) | ✅ simulado · 🟡 real no Linux via oFono/BlueZ (HFP) e obexd (PBAP), testado com serviços simulados, ainda não com celular ([detalhes](docs/telefone.md)) |
 | **Equalizador** 10 bandas, predefinições, balanço, fader, loudness | 🟡 salvo e exibido; o som será processado pelo DSP da central |
@@ -43,7 +44,7 @@ com o hardware do carro simulado.
 **Para desenvolver:** siga **[docs/setup-windows.md](docs/setup-windows.md)** (Qt Creator).
 
 Ao abrir, aparecem duas janelas:
-- **HeadUnit** (1024×600): a tela da central.
+- **HeadUnit** (1280×720, a tela da central H-Tech HT-9864CA; muda em Configurações → Tela).
 - **Simulador**: ignição, marcha, velocidade, volante, pendrive e desempenho.
 
 Coloque músicas/vídeos na pasta `HeadUnitUSB` dentro da sua pasta de usuário
@@ -54,6 +55,8 @@ Coloque músicas/vídeos na pasta `HeadUnitUSB` dentro da sua pasta de usuário
 ```
 headunit --media D:\Musicas     pasta que simula o pendrive
 headunit --fullscreen           tela cheia, como na central
+headunit --resolution 1024x600  tamanho da janela só nesta execução (não salva)
+headunit --scale 1.25           escala da interface só nesta execução (não salva)
 headunit --no-simulator         sem a janela do simulador
 headunit --page 3               abre direto numa tela (0 Início, 1 Mídia, 2 Rádio, 3 Telefone, 4 Veículo, 5 Projeção, 6 Configurações)
 headunit --call incoming        simula uma ligação chegando (ou --call active)

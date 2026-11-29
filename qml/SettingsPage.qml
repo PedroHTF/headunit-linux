@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Dialogs
 import QtQuick.Layouts
+import QtQuick.Window
 
 Item {
     id: page
@@ -29,6 +30,20 @@ Item {
     }
     component Section: Text { Layout.topMargin: 14; color: Theme.primary; font.pixelSize: Theme.fontLarge }
     component Small: Text { Layout.fillWidth: true; color: Theme.textDim; font.pixelSize: Theme.fontSmall; wrapMode: Text.WordWrap }
+    component SliderRow: RowLayout {
+        property string title
+        property alias from: slider.from
+        property alias to: slider.to
+        property alias stepSize: slider.stepSize
+        property real value
+        property string valueText
+        signal moved(real value)
+        Layout.fillWidth: true
+        spacing: 12
+        Text { text: title; color: Theme.text; font.pixelSize: Theme.fontNormal; Layout.preferredWidth: 230 }
+        Slider { id: slider; Layout.fillWidth: true; snapMode: Slider.SnapAlways; value: parent.value; onMoved: parent.moved(value) }
+        Text { text: valueText; color: Theme.text; font.pixelSize: Theme.fontNormal; Layout.preferredWidth: 70; horizontalAlignment: Text.AlignRight }
+    }
     component Action: IconButton { height: 40; radius: 12; fontSize: 14; width: implicitW; property int implicitW: 180 }
 
     FileDialog {
@@ -74,6 +89,65 @@ Item {
                     checked: settings.highContrast
                     onToggled: value => settings.highContrast = value
                 }
+
+                Section { text: "Tela" }
+                Text { text: "Resolução"; color: Theme.text; font.pixelSize: Theme.fontNormal }
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    Repeater {
+                        model: settings.resolutions
+                        delegate: Action {
+                            required property string modelData
+                            implicitW: modelData === "fullscreen" ? 150 : 124
+                            text: modelData === "fullscreen" ? "Tela inteira" : modelData.replace("x", "×")
+                            highlighted: settings.resolution === modelData
+                            onClicked: settings.resolution = modelData
+                        }
+                    }
+                }
+                Small {
+                    text: "Na central, use \"Tela inteira\" (a H-Tech HT-9864CA tem 1280×720 ou 1280×800). No PC, escolha o tamanho da janela. " +
+                          "Monitor atual: " + Screen.width + "×" + Screen.height + "."
+                }
+                SliderRow {
+                    title: "Escala da interface"
+                    from: 0.7; to: 1.6; stepSize: 0.05
+                    value: settings.uiScale
+                    valueText: Math.round(settings.uiScale * 100) + "%"
+                    onMoved: v => settings.uiScale = v
+                }
+                SliderRow {
+                    title: "Tamanho do texto"
+                    from: 0.8; to: 1.5; stepSize: 0.05
+                    value: settings.textScale
+                    valueText: Math.round(settings.textScale * 100) + "%"
+                    onMoved: v => settings.textScale = v
+                }
+                SliderRow {
+                    title: "Margem lateral"
+                    from: 0; to: 80; stepSize: 2
+                    value: settings.marginH
+                    valueText: settings.marginH + " px"
+                    onMoved: v => settings.marginH = v
+                }
+                SliderRow {
+                    title: "Margem em cima/embaixo"
+                    from: 0; to: 80; stepSize: 2
+                    value: settings.marginV
+                    valueText: settings.marginV + " px"
+                    onMoved: v => settings.marginV = v
+                }
+                Small { text: "Margens: use se a moldura da central esconder a borda da imagem. Escala maior = botões e textos maiores, menos itens por tela." }
+                RowLayout {
+                    spacing: 8
+                    Text { text: "Menu"; color: Theme.text; font.pixelSize: Theme.fontNormal; Layout.rightMargin: 8 }
+                    Action { implicitW: 130; text: "À esquerda"; highlighted: !settings.navOnRight; onClicked: settings.navOnRight = false }
+                    Action { implicitW: 130; text: "À direita"; highlighted: settings.navOnRight; onClicked: settings.navOnRight = true }
+                    Item { Layout.preferredWidth: 16 }
+                    Action { implicitW: 190; text: "Restaurar padrão"; onClicked: settings.resetScreen() }
+                }
+                Small { text: "O vídeo do CarPlay/Android Auto se ajusta ao novo tamanho na próxima conexão do celular." }
 
                 Section { text: "Áudio" }
                 RowLayout {
