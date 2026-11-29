@@ -22,7 +22,7 @@ No app: `src/hal/OfonoPhoneHal` (chamadas), `src/hal/PbapClient` (agenda) e
 
 > **Situação:** testado contra um oFono e um obexd **simulados** (`tests/tst_ofono.cpp`),
 > que imitam a API D-Bus real. **Ainda não foi testado com um celular de verdade.**
-> O áudio da chamada (última seção) é a parte que mais deve precisar de ajuste.
+> O áudio da chamada (ligado pelo app no PipeWire) é a parte que mais deve precisar de ajuste.
 
 ## Qual telefone o app usa
 
@@ -86,22 +86,35 @@ pendrive com Ubuntu "live"): o comportamento é o mesmo.
 - A mídia pausa durante a ligação e volta depois (como no simulado).
 - Histórico: o do celular (últimas 50, pelo PBAP) mais as chamadas desta viagem.
 
-## Áudio da chamada (a confirmar no carro)
+## Áudio da chamada
 
-Com o backend oFono, o PipeWire cria, durante a chamada, uma placa `bluez_card...` com perfil
-HFP: uma **saída** (o que vai para o celular = microfone da central) e uma **entrada** (a voz de
-quem está do outro lado). Falta ligá-las aos alto-falantes e ao microfone da central.
-Para testar à mão durante uma ligação:
+Com o backend oFono, o PipeWire cria, durante a chamada, dois nós Bluetooth de viva-voz:
+uma **entrada** `bluez_input.<celular>` (a voz de quem está do outro lado) e uma **saída**
+`bluez_output.<celular>` (o que vai para o celular = microfone da central).
 
-```bash
-pw-cli ls Node | grep -i bluez         # descobre os nomes dos nós bluez_input/bluez_output
-pw-loopback --capture-props='node.target=<bluez_input...>'           # voz do celular -> alto-falantes
-pw-loopback --playback-props='node.target=<bluez_output...>'         # microfone -> celular
+**O app liga os dois sozinho** (`src/audio/CallAudioRouter`): quando a chamada é atendida
+(ou está chamando), procura esses nós com `pw-dump` (por até 10 s, preferindo os do celular da
+ligação) e abre dois `pw-loopback`, mono:
+
+```
+pw-loopback --name=headunit-ligacao-voz        -C bluez_input.XX...  (-> saída padrão, papel Communication)
+pw-loopback --name=headunit-ligacao-microfone  -P bluez_output.XX... (<- entrada padrão)
 ```
 
-Quando soubermos os nomes certos na central, isso vira configuração fixa do WirePlumber
-(ou o app passa a fazer sozinho). Se o outro lado ouvir eco, o PipeWire tem cancelamento de
-eco (`libpipewire-module-echo-cancel`).
+Ao desligar, os dois processos são encerrados. A tela da ligação mostra a situação
+("Áudio da ligação pelos alto-falantes da central" ou o erro). Precisa do `pipewire-bin`
+(`pw-dump` e `pw-loopback`); sem ele (Windows, por exemplo) o app só avisa.
+
+Para conferir à mão durante uma ligação:
+
+```bash
+pw-dump | grep -E '"node.name": "bluez_(input|output)'   # nós do viva-voz
+pw-link -l | grep -A1 headunit-ligacao                     # as ligações feitas pelo app
+```
+
+**Eco:** se o outro lado ouvir a própria voz, ative o cancelamento de eco do PipeWire
+(`libpipewire-module-echo-cancel`) e deixe a saída/entrada com eco cancelado como padrão.
+**Volume:** o volume da voz segue o da saída padrão (e o papel "Communication" do WirePlumber).
 
 ## Problemas comuns
 
@@ -120,7 +133,7 @@ eco (`libpipewire-module-echo-cancel`).
 ## Testes sem Bluetooth
 
 ```bash
-ctest --test-dir build -R 'tst_vcard|tst_ofono|tst_bluez' --output-on-failure
+ctest --test-dir build -R 'tst_vcard|tst_ofono|tst_bluez|tst_call_audio' --output-on-failure
 ```
 
 `tst_ofono` roda dentro de um D-Bus próprio (`dbus-run-session`) com oFono e obexd falsos:
@@ -129,6 +142,8 @@ chamada em espera, mudo, DTMF e desconexão. `tst_vcard` cobre os formatos de vC
 celulares mandam (2.1 com acentos em QUOTED-PRINTABLE, 3.0, linhas dobradas, histórico).
 `tst_bluez` usa um BlueZ falso que chama o agente da central como o `bluetoothd`: busca,
 pareamento com código, confiável + conectar, pedido recusado, PIN de aparelho antigo e esquecer.
+`tst_call_audio` usa um `pw-dump` de exemplo e processos falsos: acha os nós certos (ignora o
+A2DP, prefere o celular da ligação), espera eles aparecerem, liga e desliga os `pw-loopback`.
 
 Para ver a tela com um celular "falso" conectado (capturas de tela):
 

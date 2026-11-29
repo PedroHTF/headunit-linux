@@ -71,5 +71,14 @@ Rectangle {
             }
             IconButton { size: 72; fontSize: 15; text: "Teclado"; highlighted: root.showKeypad; onClicked: root.showKeypad = !root.showKeypad }
         }
+
+        // Situação do áudio da ligação no PipeWire (só com o telefone real).
+        Text {
+            Layout.alignment: Qt.AlignHCenter
+            visible: !phone.simulated && callAudio.status !== "" && !root.incoming
+            text: callAudio.status
+            color: callAudio.state === "error" ? Theme.danger : Theme.textDim
+            font.pixelSize: Theme.fontSmall
+        }
     }
 }

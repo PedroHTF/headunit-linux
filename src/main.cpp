@@ -4,6 +4,7 @@
 #include "camera/ReverseCameraItem.h"
 #include "logo/LogoManager.h"
 #include "audio/Equalizer.h"
+#include "audio/CallAudioRouter.h"
 #include "hal/SimulatedPhoneHal.h"
 #include "hal/SimulatedBluetoothHal.h"
 #ifdef HEADUNIT_HAVE_DBUS
@@ -139,6 +140,14 @@ int main(int argc, char *argv[])
         QTimer::singleShot(3000, &phone, [&phone] { if (phone.isConnected()) phone.refreshPhonebook(); });
     });
     if (cli.isSet(pairOpt) && simBt) simBt->simulateIncomingPairing();
+    // Áudio da ligação (PipeWire): só com o telefone real; o simulado não tem som.
+    CallAudioRouter callAudio;
+    if (!phone.isSimulated()) {
+        QObject::connect(&phone, &PhoneHal::changed, &callAudio, [&phone, &callAudio] {
+            const QString s = phone.callState();
+            callAudio.setCallActive(s == u"active" || s == u"dialing", phone.deviceAddress());
+        });
+    }
     Equalizer equalizer;
     AppSettings settings;
     if (cli.isSet(themeOpt) || cli.isSet(hcOpt))
@@ -194,6 +203,7 @@ int main(int argc, char *argv[])
     ctx->setContextProperty(QStringLiteral("phone"), &phone);
     ctx->setContextProperty(QStringLiteral("simPhone"), simPhone); // nulo com o telefone real
     ctx->setContextProperty(QStringLiteral("equalizer"), &equalizer);
+    ctx->setContextProperty(QStringLiteral("callAudio"), &callAudio);
     ctx->setContextProperty(QStringLiteral("bluetooth"), btHal.get());
     ctx->setContextProperty(QStringLiteral("simBluetooth"), simBt); // nulo com o BlueZ
     ctx->setContextProperty(QStringLiteral("startBluetooth"), cli.isSet(btPageOpt));

@@ -242,6 +242,7 @@ void OfonoPhoneHal::updateConnection()
     bool dirty = nowConnected != m_connected || nameNow != m_deviceName;
     m_connected = nowConnected;
     m_deviceName = nameNow.isEmpty() ? address : nameNow;
+    m_deviceAddress = address;
 
     if (m_connected && !address.isEmpty() && address != m_syncedAddress) {
         m_syncedAddress = address;

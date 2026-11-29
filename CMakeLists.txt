@@ -29,6 +29,7 @@ qt_add_library(headunit_core STATIC
     src/hal/SimulatedBluetoothHal.h src/hal/SimulatedBluetoothHal.cpp
     src/hal/VCard.h src/hal/VCard.cpp
     src/audio/Equalizer.h src/audio/Equalizer.cpp
+    src/audio/CallAudioRouter.h src/audio/CallAudioRouter.cpp
     src/media/MediaLibrary.h src/media/MediaLibrary.cpp
     src/media/MediaPlayerController.h src/media/MediaPlayerController.cpp
     src/app/AppController.h src/app/AppController.cpp
@@ -141,7 +142,7 @@ target_link_libraries(headunit PRIVATE headunit_core Qt6::Quick Qt6::QuickContro
 # ---- Testes ---------------------------------------------------------------------
 if(TARGET Qt6::Test)
     enable_testing()
-    foreach(t tst_radio tst_driving_rules tst_media_library tst_camera tst_logo_folders tst_phone_eq tst_dongle tst_vcard tst_screen)
+    foreach(t tst_radio tst_driving_rules tst_media_library tst_camera tst_logo_folders tst_phone_eq tst_dongle tst_vcard tst_screen tst_call_audio)
         qt_add_executable(${t} tests/${t}.cpp)
         target_link_libraries(${t} PRIVATE headunit_core Qt6::Test)
         add_test(NAME ${t} COMMAND ${t})

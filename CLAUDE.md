@@ -69,7 +69,7 @@ src/camera/           Geometria em C++ puro (CameraModel, Undistort, Guidelines,
 src/projection/       Dongle Carlinkit (protocolo do node-CarPlay): DongleProtocol,
                       DongleTransport (Simulated | Usb/libusb), H264Decoder (FFmpeg),
                       ProjectionController, ProjectionView
-src/audio/            Equalizer (10 bandas; hoje só salva)
+src/audio/            Equalizer (10 bandas), CallAudioRouter (áudio da ligação: pw-dump + pw-loopback)
 src/logo/             LogoManager (logo padrão ou HeadUnit/logo.* do pendrive)
 src/perf/             PerfMonitor (1º quadro, FPS, memória)
 qml/                  Telas, componentes, Theme.qml, SimulatorWindow.qml

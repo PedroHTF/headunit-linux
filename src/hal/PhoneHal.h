@@ -67,6 +67,8 @@ public:
 
     bool isConnected() const { return m_connected; }
     QString deviceName() const { return m_deviceName; }
+    /** Endereço Bluetooth do celular ("AA:BB:..."); vazio no simulado. */
+    QString deviceAddress() const { return m_deviceAddress; }
     int battery() const { return m_battery; }
     int signal() const { return m_signal; }
     QString callState() const { return m_callState; }
@@ -89,6 +91,7 @@ signals:
 protected:
     bool m_connected = false;
     QString m_deviceName;
+    QString m_deviceAddress;
     int m_battery = 0;
     int m_signal = 0;
     QString m_callState = QStringLiteral("idle");
