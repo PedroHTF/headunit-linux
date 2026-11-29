@@ -15,6 +15,8 @@ com o hardware do carro simulado.
 | ![Câmera de ré](docs/img/camera-re.png) | ![Ajuste](docs/img/camera-ajuste.png) |
 | **Mídia → Pastas** | **Rádio** |
 | ![Pastas](docs/img/pastas.png) | ![Rádio](docs/img/radio.png) |
+| **Bluetooth (aparelhos)** | **Pedido de pareamento** |
+| ![Bluetooth](docs/img/bluetooth.png) | ![Pareamento](docs/img/pareamento.png) |
 
 ## O que já funciona
 
@@ -41,7 +43,8 @@ com o hardware do carro simulado.
 ## Rodar no Windows
 
 **Jeito rápido (sem instalar nada):** aba **Actions** do GitHub → execução mais recente →
-**Artifacts** → `headunit-windows` → descompacte e rode `headunit.exe`.
+**Artifacts** → `headunit-windows` → descompacte e rode `headunit.exe`. O pacote já traz o
+libusb e o FFmpeg para o dongle real (falta só o driver WinUSB: veja `LEIA-ME-windows.txt`).
 
 **Para desenvolver:** siga **[docs/setup-windows.md](docs/setup-windows.md)** (Qt Creator).
 

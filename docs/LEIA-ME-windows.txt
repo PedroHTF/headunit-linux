@@ -1,0 +1,21 @@
+HeadUnit para Windows
+=====================
+
+Rode headunit.exe. Abre a tela da central (1280x720) e a janela "Simulador".
+
+Dongle CarPlay/Android Auto (Carlinkit) de verdade
+--------------------------------------------------
+Este pacote já traz o libusb (USB) e o FFmpeg (vídeo). Falta só o driver:
+
+1. Ligue o dongle numa porta USB.
+2. Baixe o Zadig (https://zadig.akeo.ie/) e abra.
+3. Menu Options -> List All Devices. Escolha o dongle (ID 1314 1520 ou 1314 1521;
+   o nome costuma ser "Auto Box" ou parecido).
+4. Escolha o driver WinUSB e clique em "Replace Driver" (ou "Install Driver").
+5. Abra o app pelo Prompt de Comando:   headunit.exe --dongle usb
+6. Vá na tela Projeção e conecte o celular no dongle.
+
+Se der errado, rode pelo Prompt de Comando e copie o que aparecer no terminal.
+Detalhes: docs/dongle.md no GitHub (PedroHTF/headunit-linux).
+
+Licenças: o FFmpeg incluído é a versão LGPL (LICENCA-FFmpeg.txt); libusb é LGPL.

@@ -47,9 +47,17 @@ Depois: `sudo udevadm control --reload-rules` e reconecte o dongle.
 
 ### Windows
 
-- O pacote do CI ainda **não** inclui libusb nem FFmpeg (só o dongle simulado).
-- Para o dongle real será preciso compilar com libusb + FFmpeg (ex.: vcpkg) e instalar o
-  driver **WinUSB** para o dongle com o [Zadig](https://zadig.akeo.ie/).
+- O pacote do CI (`headunit-windows`) **já inclui** o libusb 1.0.27 e o FFmpeg (LGPL, builds
+  do BtbN): o dongle real funciona com `headunit.exe --dongle usb`.
+- Falta só o driver: instale o **WinUSB** para o dongle com o [Zadig](https://zadig.akeo.ie/)
+  (Options → List All Devices → dongle `1314:1520`/`1314:1521` → WinUSB → Replace Driver).
+  Passo a passo também no `LEIA-ME-windows.txt` do pacote.
+- Para compilar no Qt Creator com o dongle real: baixe os mesmos pacotes
+  ([libusb-1.0.27.7z](https://github.com/libusb/libusb/releases/download/v1.0.27/libusb-1.0.27.7z) e
+  [FFmpeg LGPL shared](https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-lgpl-shared.zip)),
+  extraia (ex.: `C:\deps\libusb` e `C:\deps\ffmpeg`) e, em *Projects → Build → CMake*, defina
+  `HEADUNIT_LIBUSB_ROOT=C:/deps/libusb` e `HEADUNIT_FFMPEG_ROOT=C:/deps/ffmpeg`. As DLLs são
+  copiadas para junto do `.exe` ao compilar.
 
 ## Microfone e multitoque
 

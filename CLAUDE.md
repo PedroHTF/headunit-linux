@@ -41,7 +41,9 @@ Páginas (`--page`): 0 Início, 1 Mídia, 2 Rádio, 3 Telefone, 4 Veículo, 5 Pr
 `--bluetooth auto|bluez|sim`, `--bluetooth-page`, `--pairing`. Todas definidas em `src/main.cpp`.
 
 CI (`.github/workflows/build.yml`): Linux (build, testes, captura) e Windows (Qt 6.8.3
-MSVC, `windeployqt`, artefato `headunit-windows` — ainda sem libusb/FFmpeg).
+MSVC, `windeployqt`, libusb + FFmpeg baixados e empacotados, artefato `headunit-windows`;
+confere o pacote abrindo o .exe e salvando uma captura). No Windows o CMake acha libusb/FFmpeg por
+`HEADUNIT_LIBUSB_ROOT`/`HEADUNIT_FFMPEG_ROOT` (`-DHEADUNIT_DEPS_PKGCONFIG=OFF` testa esse caminho no Linux).
 
 ## Contêiner novo (nuvem)
 
@@ -90,6 +92,5 @@ cuidado e documente em `docs/dongle.md`.
 - Telefone real: implementado (oFono/obexd + pareamento BlueZ, `docs/telefone.md`), falta
   testar com celular.
 - Equalizador: real pelo PipeWire (`docs/equalizador.md`); fader e Windows ainda não.
-- Pacote do Windows com libusb + FFmpeg para testar o dongle real.
 - Redesenho do layout a partir do Figma do dono; MCU, rádio e câmera reais (central: H-Tech
   HT-9864CA, Unisoc UIS8581A; detalhes em `docs/memoria.md`).

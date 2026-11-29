@@ -53,22 +53,68 @@ qt_add_library(headunit_core STATIC
 )
 
 # ---- Dongle CarPlay/Android Auto: USB real (libusb) e vídeo (FFmpeg), se houver --------
+# Linux: pelo pkg-config. Windows (MSVC, sem pkg-config): pastas dos pacotes prontos em
+# HEADUNIT_LIBUSB_ROOT (libusb-1.0.x.7z oficial) e HEADUNIT_FFMPEG_ROOT (FFmpeg "shared" com
+# include/, lib/ e bin/). Ver docs/dongle.md.
+set(HEADUNIT_LIBUSB_ROOT "" CACHE PATH "Pasta do libusb (pacote oficial extraído)")
+set(HEADUNIT_FFMPEG_ROOT "" CACHE PATH "Pasta do FFmpeg compartilhado (include, lib, bin)")
+option(HEADUNIT_DEPS_PKGCONFIG "Procurar libusb/FFmpeg pelo pkg-config (OFF testa o caminho do Windows)" ON)
 find_package(PkgConfig QUIET)
-if(PkgConfig_FOUND)
+if(PkgConfig_FOUND AND HEADUNIT_DEPS_PKGCONFIG)
     pkg_check_modules(LIBUSB IMPORTED_TARGET libusb-1.0)
     pkg_check_modules(FFMPEG IMPORTED_TARGET libavcodec libavutil libswscale)
+endif()
+set(HEADUNIT_RUNTIME_DLLS "")
+if(LIBUSB_FOUND)
+    set(HEADUNIT_LIBUSB_TARGET PkgConfig::LIBUSB)
+elseif(HEADUNIT_LIBUSB_ROOT)
+    find_path(HEADUNIT_LIBUSB_INCLUDE libusb.h HINTS ${HEADUNIT_LIBUSB_ROOT}
+              PATH_SUFFIXES include include/libusb-1.0 NO_DEFAULT_PATH)
+    find_library(HEADUNIT_LIBUSB_LIB NAMES libusb-1.0 usb-1.0 HINTS ${HEADUNIT_LIBUSB_ROOT}
+                 PATH_SUFFIXES VS2022/MS64/dll VS2019/MS64/dll MS64/dll lib NO_DEFAULT_PATH)
+    if(HEADUNIT_LIBUSB_INCLUDE AND HEADUNIT_LIBUSB_LIB)
+        add_library(headunit_libusb INTERFACE IMPORTED)
+        set_target_properties(headunit_libusb PROPERTIES
+            INTERFACE_INCLUDE_DIRECTORIES "${HEADUNIT_LIBUSB_INCLUDE}"
+            INTERFACE_LINK_LIBRARIES "${HEADUNIT_LIBUSB_LIB}")
+        set(HEADUNIT_LIBUSB_TARGET headunit_libusb)
+        set(LIBUSB_FOUND TRUE)
+        get_filename_component(_libusb_dir "${HEADUNIT_LIBUSB_LIB}" DIRECTORY)
+        file(GLOB _dlls "${_libusb_dir}/*.dll")
+        list(APPEND HEADUNIT_RUNTIME_DLLS ${_dlls})
+    endif()
+endif()
+if(FFMPEG_FOUND)
+    set(HEADUNIT_FFMPEG_TARGET PkgConfig::FFMPEG)
+elseif(HEADUNIT_FFMPEG_ROOT)
+    find_path(HEADUNIT_FFMPEG_INCLUDE libavcodec/avcodec.h HINTS ${HEADUNIT_FFMPEG_ROOT} PATH_SUFFIXES include NO_DEFAULT_PATH)
+    set(_ff_libs "")
+    foreach(_lib avcodec avutil swscale)
+        find_library(HEADUNIT_FFMPEG_${_lib} NAMES ${_lib} HINTS ${HEADUNIT_FFMPEG_ROOT} PATH_SUFFIXES lib NO_DEFAULT_PATH)
+        list(APPEND _ff_libs ${HEADUNIT_FFMPEG_${_lib}})
+    endforeach()
+    if(HEADUNIT_FFMPEG_INCLUDE AND HEADUNIT_FFMPEG_avcodec AND HEADUNIT_FFMPEG_avutil AND HEADUNIT_FFMPEG_swscale)
+        add_library(headunit_ffmpeg INTERFACE IMPORTED)
+        set_target_properties(headunit_ffmpeg PROPERTIES
+            INTERFACE_INCLUDE_DIRECTORIES "${HEADUNIT_FFMPEG_INCLUDE}"
+            INTERFACE_LINK_LIBRARIES "${_ff_libs}")
+        set(HEADUNIT_FFMPEG_TARGET headunit_ffmpeg)
+        set(FFMPEG_FOUND TRUE)
+        file(GLOB _dlls "${HEADUNIT_FFMPEG_ROOT}/bin/*.dll")
+        list(APPEND HEADUNIT_RUNTIME_DLLS ${_dlls})
+    endif()
 endif()
 if(LIBUSB_FOUND)
     target_sources(headunit_core PRIVATE src/projection/UsbDongleTransport.h src/projection/UsbDongleTransport.cpp)
     target_compile_definitions(headunit_core PUBLIC HEADUNIT_HAVE_LIBUSB)
-    target_link_libraries(headunit_core PUBLIC PkgConfig::LIBUSB)
+    target_link_libraries(headunit_core PUBLIC ${HEADUNIT_LIBUSB_TARGET})
     message(STATUS "Dongle USB: libusb encontrada")
 else()
     message(STATUS "Dongle USB: sem libusb (só dongle simulado)")
 endif()
 if(FFMPEG_FOUND)
     target_compile_definitions(headunit_core PUBLIC HEADUNIT_HAVE_FFMPEG)
-    target_link_libraries(headunit_core PUBLIC PkgConfig::FFMPEG)
+    target_link_libraries(headunit_core PUBLIC ${HEADUNIT_FFMPEG_TARGET})
     message(STATUS "Vídeo H.264: FFmpeg encontrado")
 else()
     message(STATUS "Vídeo H.264: sem FFmpeg (vídeo do dongle real não será decodificado)")
@@ -94,6 +140,8 @@ target_include_directories(headunit_core PUBLIC src)
 target_link_libraries(headunit_core PUBLIC Qt6::Core Qt6::Gui Qt6::Quick Qt6::Multimedia)
 if(WIN32)
     target_link_libraries(headunit_core PUBLIC psapi)
+    # libusb.h inclui windows.h: sem as macros min/max e o resto do windows.h.
+    target_compile_definitions(headunit_core PUBLIC NOMINMAX WIN32_LEAN_AND_MEAN)
 endif()
 
 # ---- Aplicativo -----------------------------------------------------------------
@@ -139,6 +187,12 @@ qt_add_qml_module(headunit
     RESOURCES qml/images/boot_logo.jpg
 )
 target_link_libraries(headunit PRIVATE headunit_core Qt6::Quick Qt6::QuickControls2 Qt6::Multimedia)
+# Windows: copia as DLLs do libusb/FFmpeg para junto do .exe (e dos testes, na mesma pasta).
+if(HEADUNIT_RUNTIME_DLLS)
+    add_custom_command(TARGET headunit POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${HEADUNIT_RUNTIME_DLLS} $<TARGET_FILE_DIR:headunit>
+        COMMENT "Copiando DLLs do libusb/FFmpeg")
+endif()
 
 # ---- Testes ---------------------------------------------------------------------
 if(TARGET Qt6::Test)

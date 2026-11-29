@@ -43,9 +43,20 @@ jobs:
           modules: qtmultimedia
           cache: true
       - uses: ilammy/msvc-dev-cmd@v1
+      # Dongle real: libusb (pacote oficial) e FFmpeg LGPL "shared" (builds do BtbN).
+      - name: libusb e FFmpeg
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force deps | Out-Null
+          Invoke-WebRequest https://github.com/libusb/libusb/releases/download/v1.0.27/libusb-1.0.27.7z -OutFile deps/libusb.7z
+          7z x deps/libusb.7z -odeps/libusb -y | Out-Null
+          Invoke-WebRequest https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-lgpl-shared.zip -OutFile deps/ffmpeg.zip
+          7z x deps/ffmpeg.zip -odeps -y | Out-Null
+          Rename-Item deps/ffmpeg-master-latest-win64-lgpl-shared ffmpeg
+          Get-ChildItem deps/libusb/VS2022/MS64/dll, deps/ffmpeg/bin | Select-Object Name
       - name: Compilar
         run: |
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DHEADUNIT_LIBUSB_ROOT="${{ github.workspace }}/deps/libusb" -DHEADUNIT_FFMPEG_ROOT="${{ github.workspace }}/deps/ffmpeg"
           cmake --build build
       - name: Testes
         run: ctest --test-dir build --output-on-failure
@@ -55,7 +66,24 @@ jobs:
           New-Item -ItemType Directory -Force dist | Out-Null
           Copy-Item build/headunit.exe dist/
           windeployqt --release --qmldir qml dist/headunit.exe
+          # Só as DLLs que o app usa (o FFmpeg completo passa de 150 MB).
+          Copy-Item deps/libusb/VS2022/MS64/dll/libusb-1.0.dll dist/
+          Copy-Item deps/ffmpeg/bin/avcodec-*.dll, deps/ffmpeg/bin/avutil-*.dll, deps/ffmpeg/bin/swscale-*.dll, deps/ffmpeg/bin/swresample-*.dll dist/
+          Copy-Item deps/ffmpeg/LICENSE.txt dist/LICENCA-FFmpeg.txt -ErrorAction SilentlyContinue
+          Copy-Item docs/LEIA-ME-windows.txt dist/
+      - name: Conferir o pacote (abre e salva uma captura com o dongle USB)
+        shell: pwsh
+        run: |
+          $env:QT_QPA_PLATFORM = "offscreen"
+          # App gráfico: o PowerShell não espera sozinho.
+          $p = Start-Process -FilePath dist/headunit.exe -Wait -PassThru -NoNewWindow `
+               -ArgumentList '--no-simulator', '--dongle', 'usb', '--page', '5', '--screenshot', "$PWD/projecao-windows.png"
+          if ($p.ExitCode -ne 0 -or !(Test-Path projecao-windows.png)) { throw "o app não abriu (código $($p.ExitCode))" }
       - uses: actions/upload-artifact@v4
         with:
           name: headunit-windows
           path: dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: captura-windows
+          path: projecao-windows.png
