@@ -30,6 +30,7 @@ Window {
     property bool wasPowered: vehicle.powered
     property bool cameraSetupOpen: startCameraSetup
     property bool equalizerOpen: startEqualizer
+    property bool bluetoothOpen: startBluetooth
     Connections {
         target: vehicle
         function onStateChanged() {
@@ -85,12 +86,13 @@ Window {
                         HomePage { onNavigate: index => nav.currentIndex = index }
                         MediaPage {}
                         RadioPage {}
-                        PhonePage {}
+                        PhonePage { onOpenBluetooth: root.bluetoothOpen = true }
                         VehiclePage {}
                         ProjectionPage {}
                         SettingsPage {
                             onOpenCameraSetup: root.cameraSetupOpen = true
                             onOpenEqualizer: root.equalizerOpen = true
+                        onOpenBluetooth: root.bluetoothOpen = true
                             onPreviewLogo: root.splash = true
                         }
                     }
@@ -109,11 +111,24 @@ Window {
                 sourceComponent: EqualizerPage { onClosed: root.equalizerOpen = false }
             }
 
+            Loader {
+                anchors.fill: parent
+                active: root.bluetoothOpen
+                sourceComponent: BluetoothPage { onClosed: root.bluetoothOpen = false }
+            }
+
             // Ligação: por cima das telas, abaixo da câmera de ré.
             Loader {
                 anchors.fill: parent
                 active: phone.callState !== "idle" && !app.showReverseCamera
                 sourceComponent: CallOverlay {}
+            }
+
+            // Pedido de pareamento Bluetooth: por cima da ligação, abaixo da câmera de ré.
+            Loader {
+                anchors.fill: parent
+                active: bluetooth.pairingRequest.kind !== undefined && !app.showReverseCamera
+                sourceComponent: PairingDialog {}
             }
 
             Loader {

@@ -5,8 +5,10 @@
 #include "logo/LogoManager.h"
 #include "audio/Equalizer.h"
 #include "hal/SimulatedPhoneHal.h"
+#include "hal/SimulatedBluetoothHal.h"
 #ifdef HEADUNIT_HAVE_DBUS
 #include "hal/OfonoPhoneHal.h"
+#include "hal/BluezBluetoothHal.h"
 #endif
 #include "projection/ProjectionController.h"
 #include "projection/ProjectionView.h"
@@ -73,7 +75,11 @@ int main(int argc, char *argv[])
         QStringLiteral("Resolução da janela só nesta execução (ex.: 1280x720, 1024x600, fullscreen)."), QStringLiteral("LxA"));
     const QCommandLineOption scaleOpt(QStringLiteral("scale"),
         QStringLiteral("Escala da interface só nesta execução (ex.: 1.25)."), QStringLiteral("fator"));
-    cli.addOptions({resOpt, scaleOpt, mediaOpt, noSimOpt, fullOpt, pageOpt, shotOpt, gearOpt, steerOpt, splashOpt, setupOpt,
+    const QCommandLineOption btOpt(QStringLiteral("bluetooth"),
+        QStringLiteral("Bluetooth: auto (BlueZ se houver), bluez ou sim (simulado)."), QStringLiteral("modo"), QStringLiteral("auto"));
+    const QCommandLineOption btPageOpt(QStringLiteral("bluetooth-page"), QStringLiteral("Abre direto a tela de aparelhos Bluetooth."));
+    const QCommandLineOption pairOpt(QStringLiteral("pairing"), QStringLiteral("Bluetooth simulado: mostra um pedido de pareamento."));
+    cli.addOptions({btOpt, btPageOpt, pairOpt, resOpt, scaleOpt, mediaOpt, noSimOpt, fullOpt, pageOpt, shotOpt, gearOpt, steerOpt, splashOpt, setupOpt,
                     ignOpt, radioOpt, tabOpt, simShotOpt, themeOpt, hcOpt, eqOpt, callOpt,
                     dongleOpt, projOpt, phoneOpt});
     cli.process(app);
@@ -112,6 +118,27 @@ int main(int argc, char *argv[])
     }
     qInfo().noquote() << "Telefone:" << phoneHal->name();
     PhoneHal &phone = *phoneHal;
+
+    // Bluetooth (parear/conectar): BlueZ quando existir; senão, o simulado.
+    std::unique_ptr<BluetoothHal> btHal;
+    SimulatedBluetoothHal *simBt = nullptr;
+    QString btMode = cli.value(btOpt);
+    if (btMode == u"auto") btMode = qEnvironmentVariable("HEADUNIT_BLUETOOTH", QStringLiteral("auto"));
+#ifdef HEADUNIT_HAVE_DBUS
+    if (btMode == u"bluez" || (btMode == u"auto" && BluezBluetoothHal::serviceAvailable(QDBusConnection::systemBus())))
+        btHal = std::make_unique<BluezBluetoothHal>(QDBusConnection::systemBus());
+#endif
+    if (!btHal) {
+        auto sim = std::make_unique<SimulatedBluetoothHal>();
+        simBt = sim.get();
+        btHal = std::move(sim);
+    }
+    qInfo().noquote() << "Bluetooth:" << btHal->name();
+    // Celular recém-pareado: baixa a agenda assim que o telefone conectar.
+    QObject::connect(btHal.get(), &BluetoothHal::devicePaired, &phone, [&phone] {
+        QTimer::singleShot(3000, &phone, [&phone] { if (phone.isConnected()) phone.refreshPhonebook(); });
+    });
+    if (cli.isSet(pairOpt) && simBt) simBt->simulateIncomingPairing();
     Equalizer equalizer;
     AppSettings settings;
     if (cli.isSet(themeOpt) || cli.isSet(hcOpt))
@@ -167,6 +194,9 @@ int main(int argc, char *argv[])
     ctx->setContextProperty(QStringLiteral("phone"), &phone);
     ctx->setContextProperty(QStringLiteral("simPhone"), simPhone); // nulo com o telefone real
     ctx->setContextProperty(QStringLiteral("equalizer"), &equalizer);
+    ctx->setContextProperty(QStringLiteral("bluetooth"), btHal.get());
+    ctx->setContextProperty(QStringLiteral("simBluetooth"), simBt); // nulo com o BlueZ
+    ctx->setContextProperty(QStringLiteral("startBluetooth"), cli.isSet(btPageOpt));
     ctx->setContextProperty(QStringLiteral("projection"), &projection);
     ctx->setContextProperty(QStringLiteral("startEqualizer"), cli.isSet(eqOpt));
     ctx->setContextProperty(QStringLiteral("cameraSettings"), &cameraSettings);

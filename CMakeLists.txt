@@ -25,6 +25,8 @@ qt_add_library(headunit_core STATIC
     src/hal/SimulatedRadioHal.h src/hal/SimulatedRadioHal.cpp
     src/hal/PhoneHal.h src/hal/PhoneHal.cpp
     src/hal/SimulatedPhoneHal.h src/hal/SimulatedPhoneHal.cpp
+    src/hal/BluetoothHal.h src/hal/BluetoothHal.cpp
+    src/hal/SimulatedBluetoothHal.h src/hal/SimulatedBluetoothHal.cpp
     src/hal/VCard.h src/hal/VCard.cpp
     src/audio/Equalizer.h src/audio/Equalizer.cpp
     src/media/MediaLibrary.h src/media/MediaLibrary.cpp
@@ -78,7 +80,8 @@ if(HEADUNIT_PHONE_DBUS AND TARGET Qt6::DBus)
     target_sources(headunit_core PRIVATE
         src/hal/OfonoTypes.h
         src/hal/OfonoPhoneHal.h src/hal/OfonoPhoneHal.cpp
-        src/hal/PbapClient.h src/hal/PbapClient.cpp)
+        src/hal/PbapClient.h src/hal/PbapClient.cpp
+        src/hal/BluezBluetoothHal.h src/hal/BluezBluetoothHal.cpp)
     target_compile_definitions(headunit_core PUBLIC HEADUNIT_HAVE_DBUS)
     target_link_libraries(headunit_core PUBLIC Qt6::DBus)
     message(STATUS "Telefone: oFono/PBAP via D-Bus disponível")
@@ -117,6 +120,8 @@ set(QML_FILES
     qml/SimulatorWindow.qml
     qml/Card.qml
     qml/IconButton.qml
+    qml/BluetoothPage.qml
+    qml/PairingDialog.qml
 )
 set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 foreach(f ${QML_FILES})
@@ -149,5 +154,9 @@ if(TARGET Qt6::Test)
         target_link_libraries(tst_ofono PRIVATE headunit_core Qt6::Test Qt6::DBus)
         add_test(NAME tst_ofono COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:tst_ofono>)
         set_tests_properties(tst_ofono PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+        qt_add_executable(tst_bluez tests/tst_bluez.cpp)
+        target_link_libraries(tst_bluez PRIVATE headunit_core Qt6::Test Qt6::DBus)
+        add_test(NAME tst_bluez COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:tst_bluez>)
+        set_tests_properties(tst_bluez PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     endif()
 endif()

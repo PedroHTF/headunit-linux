@@ -9,6 +9,7 @@ Item {
     signal openCameraSetup()
     signal previewLogo()
     signal openEqualizer()
+    signal openBluetooth()
 
     property var logoCandidates: null
     property string logoMessage: ""
@@ -148,6 +149,18 @@ Item {
                     Action { implicitW: 190; text: "Restaurar padrão"; onClicked: settings.resetScreen() }
                 }
                 Small { text: "O vídeo do CarPlay/Android Auto se ajusta ao novo tamanho na próxima conexão do celular." }
+
+                Section { text: "Bluetooth" }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 16
+                    Small {
+                        text: (bluetooth.available ? (bluetooth.powered ? "Ligado" : "Desligado") : "Sem adaptador") +
+                              ". Pareados: " + bluetooth.devices.filter(d => d.paired).map(d => d.name).join(", ") +
+                              ". Pareie e conecte o celular para usar o telefone e a agenda."
+                    }
+                    Action { implicitW: 210; text: "Aparelhos Bluetooth"; highlighted: true; onClicked: page.openBluetooth() }
+                }
 
                 Section { text: "Áudio" }
                 RowLayout {

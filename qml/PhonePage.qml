@@ -7,6 +7,7 @@ Item {
     id: page
     property int tab: 0
     property string typed: ""
+    signal openBluetooth()
 
     component Row2: Rectangle {
         property string title
@@ -158,6 +159,12 @@ Item {
                     color: Theme.textDim; font.pixelSize: Theme.fontSmall
                 }
                 IconButton {
+                    width: 200; height: 44; radius: 12; fontSize: 16
+                    text: phone.connected ? "ᛒ Bluetooth" : "ᛒ Parear celular"
+                    highlighted: !phone.connected
+                    onClicked: page.openBluetooth()
+                }
+                IconButton {
                     visible: !phone.simulated
                     width: 200; height: 44; radius: 12; fontSize: 16
                     text: phone.syncing ? "Atualizando…" : "⟳ Atualizar agenda"
@@ -169,7 +176,7 @@ Item {
                     Layout.fillWidth: true; wrapMode: Text.WordWrap
                     color: Theme.textDim; font.pixelSize: Theme.fontSmall
                     text: (phone.simulated ? "Telefone simulado: use a janela Simulador para receber ligações. "
-                                          : "Parear um celular novo: por enquanto pelo bluetoothctl (docs/telefone.md). ") +
+                                          : "Celular novo: toque em \"Parear celular\". ") +
                           "O botão de telefone do volante atende e desliga (tecla T no PC)."
                 }
             }

@@ -57,17 +57,20 @@ pendrive com Ubuntu "live"): o comportamento é o mesmo.
    Depois: `systemctl --user restart wireplumber pipewire`.
 3. Serviços: `sudo systemctl enable --now bluetooth ofono` e, na sessão do usuário que roda o
    app, o obexd (`systemctl --user start obex` — em muitas distribuições ele sobe sozinho).
-4. **Parear o celular** (por enquanto pelo terminal; uma tela de pareamento no app é o próximo passo):
-   ```
-   bluetoothctl
-   power on
-   agent on
-   default-agent
-   pairable on
-   discoverable on
-   ```
-   No celular, procure a central e pareie; confirme o código nos dois lados. Depois:
-   `trust AA:BB:CC:DD:EE:FF` (endereço do celular) para ele reconectar sozinho.
+4. **Parear o celular pelo app:** tela **Telefone → Parear celular** (ou **Configurações →
+   Bluetooth → Aparelhos Bluetooth**):
+   - **Ficar visível** (3 minutos) e, no celular, escolha a central na lista do Bluetooth; ou
+   - **Procurar aparelhos** e toque em **Parear** ao lado do celular.
+
+   Aparece um código de 6 dígitos na central e no celular: confira e toque em **Parear** nos
+   dois. O app marca o celular como confiável (reconecta sozinho nas próximas viagens) e conecta.
+   Celulares antigos (sem código de confirmação) recebem um PIN de 4 dígitos para digitar.
+   Na mesma tela dá para conectar, desconectar e **esquecer** aparelhos.
+
+   O app usa o BlueZ direto pelo D-Bus e registra o próprio agente de pareamento
+   ("DisplayYesNo"). `--bluetooth auto|bluez|sim` escolhe (padrão: BlueZ se existir; também
+   `HEADUNIT_BLUETOOTH`). Sem o app, ainda dá pelo terminal: `bluetoothctl` → `power on`,
+   `agent on`, `default-agent`, `discoverable on`, parear pelo celular e `trust <endereço>`.
 5. Abra o app. Ao conectar, o celular pergunta se permite acesso aos **contatos** e ao
    **histórico de chamadas**: permita. A agenda aparece em alguns segundos
    (botão **Atualizar agenda** na tela Telefone para baixar de novo).
@@ -117,13 +120,15 @@ eco (`libpipewire-module-echo-cancel`).
 ## Testes sem Bluetooth
 
 ```bash
-ctest --test-dir build -R 'tst_vcard|tst_ofono' --output-on-failure
+ctest --test-dir build -R 'tst_vcard|tst_ofono|tst_bluez' --output-on-failure
 ```
 
 `tst_ofono` roda dentro de um D-Bus próprio (`dbus-run-session`) com oFono e obexd falsos:
 conexão, bateria/sinal, agenda e histórico, chamada recebida/atendida/perdida, ligação feita,
 chamada em espera, mudo, DTMF e desconexão. `tst_vcard` cobre os formatos de vCard que os
 celulares mandam (2.1 com acentos em QUOTED-PRINTABLE, 3.0, linhas dobradas, histórico).
+`tst_bluez` usa um BlueZ falso que chama o agente da central como o `bluetoothd`: busca,
+pareamento com código, confiável + conectar, pedido recusado, PIN de aparelho antigo e esquecer.
 
 Para ver a tela com um celular "falso" conectado (capturas de tela):
 

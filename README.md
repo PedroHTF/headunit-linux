@@ -34,6 +34,7 @@ com o hardware do carro simulado.
 | **Tela**: resolução (1280×720 padrão, 1024×600, 1280×800, 1920×720, tela inteira), escala da interface, tamanho do texto, margens, menu à esquerda/direita | ✅ Configurações → Tela |
 | **CarPlay / Android Auto** pelo dongle USB (Carlinkit) | ✅ simulado · 🟡 dongle real implementado, ainda não testado ([detalhes](docs/dongle.md)) |
 | **Telefone** (agenda, recentes, teclado, chamada recebida/ativa/em espera, mudo, botão do volante) | ✅ simulado · 🟡 real no Linux via oFono/BlueZ (HFP) e obexd (PBAP), testado com serviços simulados, ainda não com celular ([detalhes](docs/telefone.md)) |
+| **Bluetooth**: ligar, ficar visível, procurar, parear (código de confirmação/PIN), conectar, esquecer | ✅ simulado · 🟡 real via BlueZ (D-Bus, agente próprio), testado com BlueZ simulado ([detalhes](docs/telefone.md)) |
 | **Equalizador** 10 bandas, predefinições, balanço, fader, loudness | 🟡 salvo e exibido; o som será processado pelo DSP da central |
 
 ## Rodar no Windows
@@ -61,6 +62,8 @@ headunit --no-simulator         sem a janela do simulador
 headunit --page 3               abre direto numa tela (0 Início, 1 Mídia, 2 Rádio, 3 Telefone, 4 Veículo, 5 Projeção, 6 Configurações)
 headunit --call incoming        simula uma ligação chegando (ou --call active)
 headunit --phone ofono          telefone real pelo Bluetooth (padrão auto: oFono se houver; sim = simulado)
+headunit --bluetooth bluez      Bluetooth real (parear/conectar) pelo BlueZ (padrão auto; sim = simulado)
+headunit --bluetooth-page       abre direto a tela de aparelhos Bluetooth (--pairing: pedido de pareamento simulado)
 headunit --equalizer            abre direto o equalizador
 headunit --dongle usb           usa o dongle CarPlay/Android Auto real (padrão: simulado)
 headunit --projection carplay   dongle simulado já com um iPhone conectado (ou androidauto)
@@ -84,6 +87,7 @@ src/hal/              Camada de hardware (HAL): a única parte que muda do PC pa
   VehicleHal            ← SimulatedVehicleHal | (futuro) McuVehicleHal / SocketCAN
   RadioHal              ← SimulatedRadioHal  | (futuro) chip de rádio via MCU, RTL-SDR
   PhoneHal              ← SimulatedPhoneHal  | OfonoPhoneHal (HFP via oFono) + PbapClient/VCard (agenda)
+  BluetoothHal          ← SimulatedBluetoothHal | BluezBluetoothHal (BlueZ + agente de pareamento)
   DrivingRules          regras de segurança (vídeo em movimento, câmera de ré)
 src/perf/             PerfMonitor: 1º quadro, FPS, memória
 src/camera/           Câmera de ré: geometria em C++ puro (lente/fisheye, linhas, trajetória,
