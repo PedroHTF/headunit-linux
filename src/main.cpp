@@ -5,6 +5,7 @@
 #include "logo/LogoManager.h"
 #include "audio/Equalizer.h"
 #include "audio/CallAudioRouter.h"
+#include "audio/PipeWireEqualizer.h"
 #include "hal/SimulatedPhoneHal.h"
 #include "hal/SimulatedBluetoothHal.h"
 #ifdef HEADUNIT_HAVE_DBUS
@@ -149,6 +150,9 @@ int main(int argc, char *argv[])
         });
     }
     Equalizer equalizer;
+    // Equalizador de verdade pelo PipeWire (no Windows/sem PipeWire só guarda os valores).
+    PipeWireEqualizer eqEngine(&equalizer, QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation));
+    if (!cli.isSet(shotOpt) && qEnvironmentVariable("HEADUNIT_EQ") != u"off") eqEngine.start();
     AppSettings settings;
     if (cli.isSet(themeOpt) || cli.isSet(hcOpt))
         settings.overrideTheme(cli.isSet(themeOpt) ? cli.value(themeOpt) : settings.themeMode(), cli.isSet(hcOpt));
@@ -204,6 +208,7 @@ int main(int argc, char *argv[])
     ctx->setContextProperty(QStringLiteral("simPhone"), simPhone); // nulo com o telefone real
     ctx->setContextProperty(QStringLiteral("equalizer"), &equalizer);
     ctx->setContextProperty(QStringLiteral("callAudio"), &callAudio);
+    ctx->setContextProperty(QStringLiteral("eqEngine"), &eqEngine);
     ctx->setContextProperty(QStringLiteral("bluetooth"), btHal.get());
     ctx->setContextProperty(QStringLiteral("simBluetooth"), simBt); // nulo com o BlueZ
     ctx->setContextProperty(QStringLiteral("startBluetooth"), cli.isSet(btPageOpt));

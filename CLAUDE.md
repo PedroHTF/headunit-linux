@@ -69,7 +69,8 @@ src/camera/           Geometria em C++ puro (CameraModel, Undistort, Guidelines,
 src/projection/       Dongle Carlinkit (protocolo do node-CarPlay): DongleProtocol,
                       DongleTransport (Simulated | Usb/libusb), H264Decoder (FFmpeg),
                       ProjectionController, ProjectionView
-src/audio/            Equalizer (10 bandas), CallAudioRouter (áudio da ligação: pw-dump + pw-loopback)
+src/audio/            Equalizer (10 bandas) + PipeWireEqualizer (filter-chain, set-param ao vivo),
+                      CallAudioRouter (áudio da ligação: pw-dump + pw-loopback)
 src/logo/             LogoManager (logo padrão ou HeadUnit/logo.* do pendrive)
 src/perf/             PerfMonitor (1º quadro, FPS, memória)
 qml/                  Telas, componentes, Theme.qml, SimulatorWindow.qml
@@ -88,7 +89,7 @@ cuidado e documente em `docs/dongle.md`.
 - Microfone (Siri/Assistente e ligações pelo dongle) e multitoque na projeção.
 - Telefone real: implementado (oFono/obexd + pareamento BlueZ, `docs/telefone.md`), falta
   testar com celular.
-- Equalizador real: filtro do PipeWire ou DSP da central.
+- Equalizador: real pelo PipeWire (`docs/equalizador.md`); fader e Windows ainda não.
 - Pacote do Windows com libusb + FFmpeg para testar o dongle real.
 - Redesenho do layout a partir do Figma do dono; MCU, rádio e câmera reais (central: H-Tech
   HT-9864CA, Unisoc UIS8581A; detalhes em `docs/memoria.md`).

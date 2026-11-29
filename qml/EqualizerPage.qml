@@ -96,8 +96,8 @@ Rectangle {
                     Item { Layout.fillHeight: true }
                     Text {
                         Layout.fillWidth: true; wrapMode: Text.WordWrap
-                        color: Theme.textDim; font.pixelSize: Theme.fontSmall
-                        text: "No PC os ajustes são guardados mas ainda não alteram o som. Na central serão aplicados pelo DSP de áudio."
+                        color: eqEngine.state === "active" ? Theme.secondary : Theme.textDim; font.pixelSize: Theme.fontSmall
+                        text: eqEngine.status + " O fader (frente/trás) fica para o DSP da central."
                     }
                 }
             }
